@@ -1,0 +1,96 @@
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+
+public class UIManager : MonoBehaviour
+{
+    [Header("UI элементы")]
+    public TMP_InputField letterInput;
+    public Button submitButton;
+    public Button newGameButton;
+    public TextMeshProUGUI maskedWordText;
+    public TextMeshProUGUI guessedLettersText;
+    public TextMeshProUGUI attemptsText;
+    public TextMeshProUGUI messageText;
+
+    private GameController gameController;
+
+    void Start()
+    {
+        gameController = FindObjectOfType<GameController>();
+
+        gameController.OnMaskUpdated += UpdateMaskedWord;
+        gameController.OnGuessedLettersUpdated += UpdateGuessedLetters;
+        gameController.OnAttemptsUpdated += UpdateAttempts;
+        gameController.OnGameEnded += OnGameEnded;
+
+        submitButton.onClick.AddListener(OnSubmitLetter);
+        newGameButton.onClick.AddListener(OnNewGame);
+
+        
+        letterInput.characterLimit = 1;
+
+        UpdateMaskedWord(gameController.GetMaskedWord());
+        UpdateGuessedLetters(gameController.GetGuessedLetters());
+        UpdateAttempts(gameController.GetAttemptsLeft());
+        messageText.text = "";
+    }
+
+    void OnSubmitLetter()
+    {
+        if (string.IsNullOrEmpty(letterInput.text)) return;
+
+        char letter = letterInput.text[0];
+
+        if (char.IsLetter(letter))
+        {
+            gameController.SubmitLetter(letter);
+            letterInput.text = "";
+            letterInput.ActivateInputField();
+        }
+    }
+
+    void OnNewGame()
+    {
+        gameController.StartNewGame();
+        messageText.text = "";
+        letterInput.text = "";
+        letterInput.ActivateInputField();
+    }
+
+    void UpdateMaskedWord(string maskedWord)
+    {
+        string display = string.Join(" ", maskedWord.ToCharArray());
+        maskedWordText.text = display;
+    }
+
+    void UpdateGuessedLetters(string letters)
+    {
+        guessedLettersText.text = $"Введённые буквы: {letters}";
+    }
+
+    void UpdateAttempts(int attempts)
+    {
+        attemptsText.text = $"Осталось попыток: {attempts}";
+    }
+
+    void OnGameEnded(string message)
+    {
+        messageText.text = message;
+        messageText.color = message.Contains("ПОБЕДА") ? Color.green : Color.red;
+    }
+
+    void OnDestroy()
+    {
+        if (gameController != null)
+        {
+            gameController.OnMaskUpdated -= UpdateMaskedWord;
+            gameController.OnGuessedLettersUpdated -= UpdateGuessedLetters;
+            gameController.OnAttemptsUpdated -= UpdateAttempts;
+            gameController.OnGameEnded -= OnGameEnded;
+        }
+
+        submitButton.onClick.RemoveListener(OnSubmitLetter);
+        newGameButton.onClick.RemoveListener(OnNewGame);
+    }
+}
