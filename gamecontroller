@@ -1,0 +1,92 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+public class GameController : MonoBehaviour
+{
+    [Header("Банк слов")]
+    public string[] words = new string[]
+    {
+        "КОТ", "СОБАКА", "СТОЛ", "ДОМ", "МАШИНА",
+        "УЧИТЕЛЬ", "ШКОЛА", "КОМПЬЮТЕР", "ТЕЛЕФОН"
+    };
+
+    public int maxAttempts = 6;
+
+    private string targetWord;
+    private string currentMask;
+    private List<char> guessedLetters;
+    private int attemptsLeft;
+    private bool gameActive;
+
+    public System.Action<string> OnMaskUpdated;
+    public System.Action<string> OnGuessedLettersUpdated;
+    public System.Action<int> OnAttemptsUpdated;
+    public System.Action<string> OnGameEnded;
+
+    void Start()
+    {
+        StartNewGame();
+    }
+
+    public void StartNewGame()
+    {
+        targetWord = words[Random.Range(0, words.Length)].ToUpper();
+        currentMask = new string('*', targetWord.Length);
+        guessedLetters = new List<char>();
+        attemptsLeft = maxAttempts;
+        gameActive = true;
+        UpdateUI();
+    }
+
+    public void SubmitLetter(char letter)
+    {
+        if (!gameActive) return;
+
+        letter = char.ToUpper(letter);
+
+        if (guessedLetters.Contains(letter)) return;
+
+        guessedLetters.Add(letter);
+
+        if (targetWord.Contains(letter.ToString()))
+        {
+            char[] maskChars = currentMask.ToCharArray();
+            for (int i = 0; i < targetWord.Length; i++)
+            {
+                if (targetWord[i] == letter)
+                    maskChars[i] = letter;
+            }
+            currentMask = new string(maskChars);
+
+            if (!currentMask.Contains("*"))
+            {
+                gameActive = false;
+                OnGameEnded?.Invoke($"ПОБЕДА! Слово: {targetWord}");
+            }
+        }
+        else
+        {
+            attemptsLeft--;
+
+            if (attemptsLeft <= 0)
+            {
+                gameActive = false;
+                OnGameEnded?.Invoke($"ПОРАЖЕНИЕ! Слово: {targetWord}");
+            }
+        }
+
+        UpdateUI();
+    }
+
+    void UpdateUI()
+    {
+        OnMaskUpdated?.Invoke(currentMask);
+        string guessedStr = guessedLetters.Count == 0 ? "—" : string.Join(", ", guessedLetters);
+        OnGuessedLettersUpdated?.Invoke(guessedStr);
+        OnAttemptsUpdated?.Invoke(attemptsLeft);
+    }
+
+    public string GetMaskedWord() => currentMask;
+    public string GetGuessedLetters() => guessedLetters.Count == 0 ? "—" : string.Join(", ", guessedLetters);
+    public int GetAttemptsLeft() => attemptsLeft;
+}
